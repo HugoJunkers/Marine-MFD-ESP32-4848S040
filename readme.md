@@ -1,17 +1,19 @@
 <h1 align="center">⛵ Marine MFD – NMEA2000 Smart Display</h1>
 <p align="center">
-  <strong>Professional boat instrument panel – built from a modified <code>ESP32-4848S040</code> touch display</strong><br/>
+  <strong>Experimental boat instrument panel – built from a modified <code>ESP32-4848S040</code> touch display</strong><br/>
   Full NMEA2000 integration, LVGL graphics, Raymarine EV‑1 autopilot control
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.2-blue.svg" alt="Version"/>
-  <img src="https://img.shields.io/badge/LVGL-8.3-green.svg" alt="LVGL"/>
+  <img src="https://img.shields.io/badge/version-0.6.8-blue.svg" alt="Version"/>
+  <img src="https://img.shields.io/badge/LVGL-8.4.0-green.svg" alt="LVGL"/>
   <img src="https://img.shields.io/badge/NMEA2000-✔-brightgreen.svg" alt="NMEA2000"/>
   <img src="https://img.shields.io/badge/Hardware-ESP32--4848S040-orange.svg" alt="Hardware"/>
   <img src="https://img.shields.io/github/issues/HugoJunkers/Marine-MFD-ESP32-4848S040" alt="GitHub issues"/>
   <img src="https://img.shields.io/github/discussions/HugoJunkers/Marine-MFD-ESP32-4848S040" alt="GitHub discussions"/>
 </p>
+
+[Deutsche Kurzfassung / German README](README_DE.md)
 
 ## ⚠️ Important Safety Notice & Disclaimer
 
@@ -26,9 +28,9 @@
 
 ## 📌 Project Overview
 
-This project turns a **low‑cost 4‑inch touch display** (ESP32‑4848S040, ~25€ on AliExpress) into a fully functional **Marine Multi‑Function Display** for your boat. The device connects directly to the NMEA2000 network (CAN bus) and replaces multiple analog instruments with a single, modern touch interface.
+This project turns a **low‑cost 4‑inch touch display** (ESP32‑4848S040, ~25€ on AliExpress) into a DIY **Marine Multi‑Function Display** for your boat. The device connects directly to the NMEA2000 network (CAN bus) and consolidates several instrument readouts on a single touch interface.
 
-The original consumer display (intended for home automation) is heavily modified: the 220 V power supply and relay section are removed, a rugged 12 V→5 V DC‑DC converter is added, and a CAN transceiver is wired to the ESP32’s GPIOs. After flashing the provided firmware, you get a professional NMEA2000 gateway with 11 instrument screens, autopilot control, waypoint navigation, and data age colour coding.
+The original consumer display (intended for home automation) is heavily modified: the 220 V power supply and relay section are removed, a rugged 12 V→5 V DC‑DC converter is added, and a CAN transceiver is wired to the ESP32’s GPIOs. After flashing the provided firmware, you get a DIY NMEA2000 display with 11 instrument screens, autopilot control, waypoint navigation, and data age colour coding.
 
 ---
 
@@ -37,11 +39,11 @@ The original consumer display (intended for home automation) is heavily modified
 | Category             | Details                                                                                   |
 |----------------------|-------------------------------------------------------------------------------------------|
 | **Instrument pages** | Depth, SOG, STW, Water temp, Heading (analog compass + digital), Wind (AWS/AWA & TWS/TWA) |
-| **Wind screen**      | Switchable apparent/true mode, colour‑coded needle + text, damping for smooth animation  |
-| **Autopilot**        | Full Raymarine EV‑1 support: STBY, AUTO, WIND, TRACK, ±1°/±10°, Tack Port/Starboard      |
-| **Navigation data**  | Waypoint name, DTW (nm), TTG (minutes) – displayed on TRACK page                         |
+| **Wind screen**      | Heading-up compass, apparent/true wind, fixed relative-wind colour sectors, configurable upper data fields  |
+| **Autopilot**        | Experimental Raymarine EV-1 controls: STBY, AUTO, WIND, TRACK and existing adjustment/tack controls; bench-test before use      |
+| **Navigation data**  | Active waypoint name or ID, DTW (nm), TTG (minutes) on TRACK page; depends on navigation sender data                         |
 | **Setup page**       | LED brightness slider, AP simulation (test without real network), firmware version       |
-| **Data quality**     | Fresh data = teal, old = muted yellow, stale/invalid = grey                               |
+| **Data quality**     | Data-age indication and invalid-data placeholders; M/T/? for native heading reference                               |
 | **Touch navigation** | Horizontal swipe = next/previous page, vertical swipe up = Home, down = Autopilot        |
 | **Watchdog**         | Monitors LVGL task and NMEA stack; auto‑reboot on freeze                                  |
 | **NMEA2000 Rx/Tx**   | Sends key commands; listens to all relevant PGNs (129025, 130306, 127250, 65379, …)      |
@@ -70,27 +72,56 @@ The original consumer display (intended for home automation) is heavily modified
 
 ---
 
-## ⚠️ Known Software Limitations (Please Read Carefully!)
+## v0.6.8 – wind pointer and true wind correction (hardware-test pre-release)
 
-> **To avoid disappointment:** The following limitations have not been fixed yet. If you cannot accept them, please do not build this project.
+The wind pointer now terminates in a curved base on the original inner
+circle; its size and compass dial are retained. The wind-data path
+separates apparent wind (PGN 130306 reference 2), true wind over water
+(reference 4), and ground wind. True-water data is preferred if complete
+and fresh, otherwise TWS/TWA are derived from AWS/AWA and STW (including
+zero STW). No silent SOG fallback; absent data is shown as "---". Independent
+validity/age, a bounded input time difference, and calm-angle suppression
+prevent stale/mislabelled wind. New [WIND] UART diagnostics identify the
+origin. See [v0.6.8 test checklist](TEST_V0.6.8.md), [changelog](CHANGELOG.md),
+[build verification](BUILD_CHECK.md), and the [screen preview](images/v0.6.8/wind-comparison.png).
+The existing v0.6.7 hardware settings, native CAN driver and pilot commands
+are unchanged. Physical hardware validation is required.
 
-| Issue                                      | Description                                                                                   |
-|--------------------------------------------|-----------------------------------------------------------------------------------------------|
-| **Horizontal display flicker**             | Occasional horizontal flickering, especially when widgets are overlapped.                     |
-| **Incomplete screen refresh (ghosting)**   | Sometimes remnants of previous content remain visible – leftovers of grids or buttons.       |
+## Other improvements in the cumulative v0.6.8 release (internal development v0.6.0–v0.6.7)
 
-**Root Cause:**  
-The ESP32‑4848S040 uses an RGB display without its own graphics memory (GRAM). The ESP32 must continuously stream image data. When LVGL writes to a smaller buffer, it gets copied to the full‑frame buffer – if this copy process is not perfectly controlled, the described artefacts appear.
+- RGB display refresh: explicit panel timing, 12 MHz pixel clock, 20×480-pixel bounce buffer; smaller single 40-row LVGL buffer (20-row fallback). Initial bench observations are encouraging, with no flicker or artefacts observed during the first tests of the new RGB settings. Extended testing is still needed.
+- Native ESP32 TWAI transport on core 0, coherent snapshots for the GUI on core 1, bounded TX handling, better recovery/age diagnostics and prevention of accidental pilot commands during swipe or simulation.
+- TRACK: active waypoint names resolved from navigation and waypoint-list PGNs, with numeric ID fallback; improved name fitting and TTG.
+- All heading views show the received reference: **M** (magnetic), **T** (true), or **?** (unknown). No assumed magnetic/true conversion.
+- New heading-up wind compass with a large concentric pointer and fixed port/starboard colours for 0–90° from the bow, grey aft. Tap either top field on the wind **or analog heading** page to select one of nine instruments. Selections are independent and retained until reboot.
+- Increased number sizes, a longer course index and improved scale contrast on the 480×480 display.
+- Pinned PlatformIO platform and bundled library sources for repeatable builds.
 
-**Solution Approach (not included in this project):**  
-A complete fix would require deep modifications to the ESP32’s RGB driver to manually manage the copy process and only display the full buffer after rendering is complete. This is complex and has not been implemented here.
+**Download:** [v0.6.8 release](https://github.com/HugoJunkers/Marine-MFD-ESP32-4848S040/releases/tag/v0.6.8) · [Changelog](CHANGELOG.md) · [Build guide](docs/BUILD_PLATFORMIO.md) · [Build and test results](BUILD_CHECK.md) · [Hardware test checklist](TEST_V0.6.8.md)
 
-> **Bottom Line:** If occasional visual glitches bother you or you have no patience for such artefacts, this project is not for you.
+## Current screen previews (v0.6.8)
+
+Actual 480×480 LVGL software-rendered screenshots with simulated example data, not photographs of the physical LCD.
+
+| Apparent wind | True wind | Wind data selector |
+| :---: | :---: | :---: |
+| ![Apparent wind](images/v0.6.8/wind-apparent.png) | ![True wind](images/v0.6.8/wind-true.png) | ![Data selector](images/v0.6.8/wind-selection.png) |
+| Analog heading | Custom heading fields | Heading data selector |
+| ![Analog heading](images/v0.6.8/heading-analog.png) | ![Custom heading fields](images/v0.6.8/heading-custom.png) | ![Heading data selector](images/v0.6.8/heading-selection.png) |
+
+## Known limitations and testing status
+
+The ESP32 RGB peripheral continuously refreshes the panel from memory. Timing, PSRAM/DMA contention and rendering load can produce flicker or artefacts. The current refresh configuration and smaller drawing buffer address this pressure, but a successful build or pixel-identical host render does not prove a flicker-free physical display on every board revision. Report panel revision, screenshots and `[WINDUI]` / `[N2K]` / `[WIND]` logs if problems recur.
+
+Native TWAI and waypoint handling passed software regression tests. Prolonged live NMEA2000 tests and EV-1 TRACK waypoint-name reception still require confirmation on the actual network. A waypoint name can only appear when an authoritative matching name is transmitted; the display falls back to the ID otherwise. CAN transmission is not proof of pilot execution.
+
+**This remains experimental.** Test on a safe bench with pilot/actuator disengaged, retain independent instruments and the physical standby control. No certification or universal board support is claimed.
+
+Many thanks to @rolywebb for the RGB bounce-buffer experiment, @deividAlfa for PR #5 and RGB constructor feedback, @martin-lotus and @yxshee for helping diagnose dependency drift, and @mikekolling1966 and @redwoodtree for their questions and feedback.
 
 ---
 
-
-## 📱 Screen Gallery
+## 📱 Earlier screen gallery (original firmware photographs)
 
 <p align="center">
   <img src="images/Marine%20Touch%20MFD%20ESP32%2000001.jpeg" width="600"/>
@@ -266,7 +297,7 @@ Drill a 12 mm hole into the case back. Install the male NMEA2000 plug. Connect
 
 
 ### 6️⃣ Flash firmware and test
-Connect the USB‑to‑UART programmer (the board has a built‑in USB‑C port) and upload the `main.cpp` code using Arduino IDE or PlatformIO. After boot, the display should show the home screen. Connect the device to an active NMEA2000 network – the coloured dot at the top‑right turns green when data is received.
+Use VS Code with **PlatformIO** and open the complete repository folder, not an individual `main.cpp`. The pinned platform and bundled libraries are configured in `platformio.ini`. Build with `pio run -e esp32-s3-devkitc-1`; upload only after a successful build and with the pilot/actuator safely disengaged. See [the build/upload guide](docs/BUILD_PLATFORMIO.md). Arduino IDE is not supported. After boot, check the firmware version and verify data age against a safe test NMEA2000 network.
 
 
 

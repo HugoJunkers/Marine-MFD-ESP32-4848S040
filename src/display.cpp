@@ -119,21 +119,40 @@ Arduino_DataBus *bus = new Arduino_SWSPI(
    
 	
 	/* etwas besseres timing*/
-	 Arduino_ESP32RGBPanel *rgbpanel = new Arduino_ESP32RGBPanel(
-	    /* DE */ 18, /* VSYNC */ 17, /* HSYNC */ 16, /* PCLK */ 21,
-	    /* R0 */ 11, /* R1 */ 12, /* R2 */ 13, /* R3 */ 14, /* R4 */ 0,
-	    /* G0 */ 8, /* G1 */ 20, /* G2 */ 3, /* G3 */ 46, /* G4 */ 9, /* G5 */ 10,
-	    /* B0 */ 4, /* B1 */ 5, /* B2 */ 6, /* B3 */ 7, /* B4 */ 15,
-	    /* hsync_polarity */ 1,
-	    /* hsync_front_porch */ 80,   // Geändert
-	    /* hsync_pulse_width */ 8,
-	    /* hsync_back_porch */ 80,
-	    /* vsync_polarity */ 1,
-	    /* vsync_front_porch */ 18,   // Geändert
-	    /* vsync_pulse_width */ 2,    // (vsync_len laut Forum oft 2, 8 ist aber ein typischer Wert und sollte erstmal bleiben)
-	    /* vsync_back_porch */ 30,    // Geändert
-	    /* PCLK */ 20000
-	);
+	// Arduino_ESP32RGBPanel *rgbpanel = new Arduino_ESP32RGBPanel(
+	//    /* DE */ 18, /* VSYNC */ 17, /* HSYNC */ 16, /* PCLK */ 21,
+	//   /* R0 */ 11, /* R1 */ 12, /* R2 */ 13, /* R3 */ 14, /* R4 */ 0,
+	//    /* G0 */ 8, /* G1 */ 20, /* G2 */ 3, /* G3 */ 46, /* G4 */ 9, /* G5 */ 10,
+	//    /* B0 */ 4, /* B1 */ 5, /* B2 */ 6, /* B3 */ 7, /* B4 */ 15,
+	//    /* hsync_polarity */ 1,
+	//    /* hsync_front_porch */ 80,   // Geändert
+	//    /* hsync_pulse_width */ 8,
+	//    /* hsync_back_porch */ 80,
+	//    /* vsync_polarity */ 1,
+	//    /* vsync_front_porch */ 18,   // Geändert
+	//    /* vsync_pulse_width */ 2,    // (vsync_len laut Forum oft 2, 8 ist aber ein typischer Wert und sollte erstmal bleiben)
+	//    /* vsync_back_porch */ 30,    // Geändert
+	//    /* PCLK */ 20000
+	// );
+
+	Arduino_ESP32RGBPanel *rgbpanel = new Arduino_ESP32RGBPanel(
+    18, 17, 16, 21,       // DE, VSYNC, HSYNC, PCLK
+
+    11, 12, 13, 14, 0,   // Rot
+    8, 20, 3, 46, 9, 10, // Gruen
+    4, 5, 6, 7, 15,      // Blau
+
+    1, 10, 8, 50,        // HSYNC
+    1, 10, 8, 20,        // VSYNC
+
+    0,                   // PCLK Active Negative
+    12000000,            // Pixelclock 12 MHz
+    false,               // Big Endian
+    0,                   // DE Idle High
+    0,                   // PCLK Idle High
+
+    20 * 480             // Bounce Buffer
+);
 
     
 Arduino_4848_Display *gfx = new Arduino_4848_Display(
